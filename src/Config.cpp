@@ -2,6 +2,8 @@
 
 #include "Logging.h"
 
+#include <unordered_set>
+
 namespace {
     Config g_editing;
 
@@ -286,8 +288,13 @@ void SaveConfig() {
     }
 
     if (!sameShape) ini.Delete("Folders", nullptr);
-    for (const auto& folder : config.folders)
-        ini.SetLongValue("Folders", RuleName(folder).c_str(), static_cast<long>(folder.maxSize));
+
+    std::unordered_set<std::string> written;
+    for (const auto& folder : config.folders) {
+        const auto name = RuleName(folder);
+        if (written.insert(name).second)
+            ini.SetLongValue("Folders", name.c_str(), static_cast<long>(folder.maxSize));
+    }
 
     if (ini.SaveFile(path.string().c_str()) < 0) {
         SKSE::log::warn("Couldn't write {}", path.string());
